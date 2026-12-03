@@ -1,0 +1,16 @@
+# Manifiesto del proyecto Laravel.
+# Ajusta los valores a tu proyecto. No incluir secretos.
+project: mi-app
+client: "Cliente, S.L."
+domain: example.com
+fqdn: mi-app.example.com
+production_fqdn: mi-app.example.org
+# Etiqueta libre del entorno de producción (informativa).
+runner_tag: app-prod
+runtime_port: 8080
+health_path: /up
+db_engine: postgres
+db_image: postgres:17
+php_version: "8.3"
+node_version: "24"
+app_host_port: 8080
