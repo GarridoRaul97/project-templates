@@ -1,0 +1,15 @@
+# Override de preproducción: puerto estable asignado por el script del pipeline.
+# El stack se llama `preprod-<slug>` y solo se publica el puerto de la aplicación.
+
+services:
+  web:
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_HOST_PORT:?APP_HOST_PORT requerido}:${APP_CONTAINER_PORT:-8080}"
+    labels:
+      app.environment: preprod
+
+  db:
+    restart: unless-stopped
+    labels:
+      app.environment: preprod
