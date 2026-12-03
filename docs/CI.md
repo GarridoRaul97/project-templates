@@ -23,18 +23,15 @@ proyecto/.github/workflows/ci.yml
 
 Ninguno despliega. Tampoco publica imágenes: solo comprueba que se construyen.
 
-## Token para la plantilla privada
+## Sin token
 
-Si `project-templates` es privado, el `GITHUB_TOKEN` del proyecto no puede clonarlo.
-Crea un **fine-grained token**:
+`project-templates` es público, así que el checkout de la plantilla usa el
+`GITHUB_TOKEN` del proyecto. No hay que configurar ningún secreto.
 
-1. Settings → Developer settings → Fine-grained tokens.
-2. Repository access: solo `project-templates`.
-3. Permissions: **Contents: Read-only**.
-4. Caducidad de 90 días y rotación.
-5. En cada proyecto: secret `TEMPLATE_TOKEN`.
-
-Si el repositorio es público, el input se puede omitir: se usa `github.token`.
+Si algún día el repositorio pasara a privado, habría que crear un **fine-grained
+token** (Repository access: solo `project-templates`; Permission: **Contents:
+Read-only**), guardarlo como secret `TEMPLATE_TOKEN` en cada proyecto y pasarlo
+en el bloque `secrets` del `ci.yml`. El workflow ya lo acepta como opcional.
 
 ## Versión de la plantilla
 
