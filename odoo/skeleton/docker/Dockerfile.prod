@@ -1,0 +1,27 @@
+# Imagen de release de Odoo: base + referencias + addons propios.
+#
+# El contexto de build debe contener addons/, custom_addons/, enterprise/
+# (opcional), requirements.txt y addons_path. Preparar ese contexto es tarea
+# del proyecto: el repositorio no guarda el código de terceros.
+ARG BASE_IMAGE=odoo:17.0
+FROM ${BASE_IMAGE}
+
+USER root
+# La imagen base declara VOLUME /mnt/extra-addons: los addons van a
+# /opt/odoo/addons para que un volumen anónimo no los tape.
+COPY addons/ /opt/odoo/addons/
+COPY custom_addons/ /opt/odoo/addons/custom_addons/
+COPY enterprise/ /mnt/enterprise/
+COPY requirements.txt /tmp/requirements.txt
+COPY addons_path /opt/odoo/addons_path
+
+RUN if [ -s /tmp/requirements.txt ]; then \
+        pip3 install --no-cache-dir -r /tmp/requirements.txt; \
+    fi \
+    && rm -f /tmp/requirements.txt \
+    && chmod 0644 /opt/odoo/addons_path
+
+USER odoo
+
+LABEL org.opencontainers.image.title="Odoo release" \
+      org.opencontainers.image.description="Release de cliente sobre la imagen base"

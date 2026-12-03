@@ -1,0 +1,38 @@
+# Manifiesto del proyecto Odoo.
+# Ajusta los valores a tu proyecto. No incluir secretos.
+project: mi-cliente
+client: "Cliente, S.L."
+domain: example.com
+# Dominio de ejemplo para preproducción (sustituye por el tuyo).
+fqdn: mi-cliente.example.com
+# Dominio de ejemplo para producción.
+production_fqdn: mi-cliente.example.org
+# Etiqueta libre del entorno de producción (informativa).
+runner_tag: mi-cliente-prod-odoo
+
+odoo_version: "17.0"
+# Imagen base: la oficial de Odoo o una propia publicada
+# (p. ej. ghcr.io/myorg/odoo-base:17.0).
+base_image: odoo:17.0
+postgres_image: postgres:15
+
+http_port: 8069
+ws_port: 8072
+health_path: /web/login
+
+# Workers y cron por entorno (producción suele necesitar más).
+workers_preprod: 2
+workers_prod: 9
+max_cron_threads_preprod: 1
+max_cron_threads_prod: 2
+
+# Módulos de custom_addons que tapan a propósito uno de OCA/odoo-addons/
+# Enterprise (mismo nombre técnico). El build falla si hay colisión sin declarar.
+# shadowed_modules:
+#   - invoice_merging
+
+# Enterprise: false, o el repositorio donde esté la copia de esa versión.
+# enterprise:
+#   source: myorg/enterprise-17.0
+#   ref: "17.0"
+enterprise: false
