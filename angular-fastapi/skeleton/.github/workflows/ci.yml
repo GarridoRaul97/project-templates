@@ -1,0 +1,24 @@
+# CI del proyecto: delega en la plantilla reusable de Angular + FastAPI.
+#
+# Requisito: secret TEMPLATE_TOKEN con lectura sobre el repositorio de plantillas.
+# `uses` fija la versión; si la subes, actualiza también `template_ref`.
+
+name: ci
+
+on:
+  push:
+    branches: [develop, main, 'feature/**', 'bugfix/**', 'release/**', 'hotfix/**']
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.0
+    with:
+      template_ref: v0.1.0
+    secrets:
+      TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
