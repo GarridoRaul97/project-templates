@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   ci:
-    uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.0
+    uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.1
     with:
-      template_ref: v0.1.0
+      template_ref: v0.1.1
     secrets:
       TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
