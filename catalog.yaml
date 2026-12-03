@@ -1,0 +1,68 @@
+# Catálogo de plantillas
+version: 1
+
+templates:
+  - slug: astro
+    name: "Astro SSR + Node"
+    path: astro
+    ci: .github/workflows/reusable-astro.yml
+    description: "SSR Astro con MariaDB y verificación de build."
+    defaults:
+      runtime_port: 8080
+      health_path: /api/health.json
+      db_image: "mariadb:11.4"
+    requires:
+      node: "24"
+      docker: true
+      compose: true
+
+  - slug: angular-fastapi
+    name: "Angular + FastAPI + PostgreSQL"
+    path: angular-fastapi
+    ci: .github/workflows/reusable-angular-fastapi.yml
+    description: "Panel o aplicación interna con API Python y SPA Angular."
+    defaults:
+      runtime_port: 8000
+      health_path: /api/health
+      db_image: "postgres:17"
+    requires:
+      node: "24"
+      python: "3.12"
+      docker: true
+      compose: true
+
+  - slug: laravel
+    name: "Laravel + DB"
+    path: laravel
+    ci: .github/workflows/reusable-laravel.yml
+    description: "Aplicación Laravel con motor configurable (PostgreSQL/MariaDB/MySQL), colas y scheduler."
+    status: stable
+    defaults:
+      runtime_port: 8080
+      health_path: /up
+      db_engine: "postgres"
+      db_image: "postgres:17"
+      php_version: "8.3"
+      node_version: "24"
+    requires:
+      docker: true
+      compose: true
+      php: "8.3"
+      node: "24"
+
+  - slug: odoo
+    name: "Odoo multi-cliente"
+    path: odoo
+    ci: .github/workflows/reusable-odoo.yml
+    description: "Proyecto Odoo 14-19 con referencias a módulos, custom_addons y locks reproducibles."
+    status: stable
+    defaults:
+      odoo_version: "17.0"
+      runtime_port: 8069
+      ws_port: 8072
+      health_path: /web/login
+      db_image: "postgres:15"
+    requires:
+      docker: true
+      compose: true
+      python: "3.10+"

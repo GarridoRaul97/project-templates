@@ -1,0 +1,7 @@
+services:
+  app:
+    restart: always
+    security_opt: ["no-new-privileges:true"]
+  db:
+    restart: always
+    security_opt: ["no-new-privileges:true"]

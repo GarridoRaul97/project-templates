@@ -1,0 +1,3 @@
+# Dependencias Python adicionales del proyecto.
+# La imagen base ya trae las de Odoo; añade aquí solo lo que necesiten los
+# módulos de custom_addons o los repos de OCA seleccionados.

@@ -1,0 +1,45 @@
+services:
+  db:
+    image: ${DB_IMAGE:-postgres:17}
+    environment:
+      POSTGRES_DB: ${APP_DB_NAME:-app}
+      POSTGRES_USER: ${APP_DB_USER:-app}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD requerido}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APP_DB_USER:-app} -d ${APP_DB_NAME:-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: ${APP_IMAGE:-example-app:local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: ${APP_ENV_FILE:-.env.local}
+        required: false
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-app}:${APP_DB_PASSWORD}@db:5432/${APP_DB_NAME:-app}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_HOST_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import urllib.request,sys;
+          sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 30s
+
+volumes:
+  dbdata:

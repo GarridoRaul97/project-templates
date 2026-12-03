@@ -1,0 +1,84 @@
+# Stack base para desarrollo local (`docker compose up --build`).
+# Los overrides de preproducción y producción son ejemplos.
+
+services:
+  web:
+    image: ${APP_IMAGE:-app:local}
+    build:
+      context: .
+      args:
+        APP_COMMIT: ${APP_COMMIT:-local}
+        HEALTH_PATH: ${HEALTH_PATH:-/api/health.json}
+    env_file:
+      - path: ${APP_ENV_FILE:-.env.local}
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: ${APP_CONTAINER_PORT:-8080}
+      APP_COMMIT: ${APP_COMMIT:-local}
+      # La app aún no consume SQL (fase 4.1). Cuando lo haga, añadir aquí
+      # SHOP_DB_PASSWORD; las credenciales de MariaDB ya llegan al servicio db.
+      SHOP_DB_HOST: db
+      SHOP_DB_NAME: ${SHOP_DB_NAME:?SHOP_DB_NAME requerido}
+      SHOP_DB_USER: ${SHOP_DB_USER:?SHOP_DB_USER requerido}
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    stop_grace_period: 30s
+    expose:
+      - "${APP_CONTAINER_PORT:-8080}"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+(process.env.HEALTH_PATH||'/api/health.json')).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      app.project: ${PROJECT_SLUG:-mi-app}
+      app.revision: ${APP_COMMIT:-local}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    networks:
+      - app
+
+  db:
+    image: ${DB_IMAGE:-mariadb:11.4}
+    environment:
+      MARIADB_DATABASE: ${SHOP_DB_NAME:?SHOP_DB_NAME requerido}
+      MARIADB_USER: ${SHOP_DB_USER:?SHOP_DB_USER requerido}
+      MARIADB_PASSWORD: ${SHOP_DB_PASSWORD:?SHOP_DB_PASSWORD requerido}
+      MARIADB_ROOT_PASSWORD: ${SHOP_DB_ROOT_PASSWORD:?SHOP_DB_ROOT_PASSWORD requerido}
+      MARIADB_AUTO_UPGRADE: "1"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    networks:
+      - app
+
+networks:
+  app:
+
+volumes:
+  dbdata:

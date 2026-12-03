@@ -1,0 +1,18 @@
+# Entorno local
+.dev/
+.env
+
+# Artefactos de build
+.release/
+__pycache__/
+*.pyc
+*.pyo
+
+# Datos
+odoo-data/
+*.dump
+*.sql.gz
+
+# Editor
+.idea/
+.vscode/

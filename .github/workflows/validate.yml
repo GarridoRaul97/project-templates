@@ -1,0 +1,129 @@
+# CI del monorepo de plantillas.
+#
+# Valida sintaxis de scripts, tests de las plantillas y los manifiestos de los
+# esqueletos. Corre en runners alojados de GitHub: no necesita servidores.
+
+name: validate
+
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'bugfix/**', 'release/**', 'hotfix/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell-scripts:
+    name: Sintaxis de scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash -n sobre todos los scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(git ls-files '*.sh')
+          if [ "${#scripts[@]}" -eq 0 ]; then
+            echo "No hay scripts .sh"; exit 0
+          fi
+          for script in "${scripts[@]}"; do
+            bash -n "$script"
+            echo "ok $script"
+          done
+
+  python-tests:
+    name: Tests Python (Odoo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Unittest de la plantilla Odoo
+        working-directory: odoo
+        run: python -m unittest discover -s tests -v
+
+  node-tests:
+    name: Tests Node (${{ matrix.template }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [astro, angular-fastapi]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: node --test
+        shell: bash
+        run: node --test "${{ matrix.template }}"/tests/*.test.mjs
+
+  manifests:
+    name: Manifiestos de los esqueletos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Validar esqueletos
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 laravel/scripts/validate_manifest.py --file laravel/skeleton/deploy.yml
+          python3 odoo/scripts/validate_manifest.py \
+            --file odoo/skeleton/deploy.yml \
+            --repos odoo/skeleton/odoo/repos.yaml
+
+  workflows:
+    name: Lint de workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar actionlint
+        shell: bash
+        run: |
+          bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+
+      - name: actionlint
+        shell: bash
+        run: ./actionlint -color
+
+      - name: Parsear YAML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, yaml
+          bad = []
+          for path in pathlib.Path('.').rglob('*.yml'):
+              if '.git' in path.parts:
+                  continue
+              try:
+                  list(yaml.safe_load_all(path.read_text(encoding='utf-8')))
+              except Exception as exc:
+                  bad.append(f'{path}: {exc}')
+          if bad:
+              print('\n'.join(bad)); sys.exit(1)
+          print('YAML OK')
+          PY

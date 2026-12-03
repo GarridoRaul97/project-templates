@@ -1,0 +1,104 @@
+# CI reusable para proyectos Odoo (modelo solo referencias).
+#
+# Se invoca desde el proyecto con:
+#
+#   jobs:
+#     ci:
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-odoo.yml@v0.1.0
+#       secrets:
+#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
+#
+# No despliega: valida el manifiesto, las referencias y sus locks.
+
+name: reusable-odoo
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: '["ubuntu-latest"]'
+      template_ref:
+        type: string
+        default: main
+      check_locks:
+        description: Verificar que `repos.lock.yaml` resuelve todas las refs.
+        type: boolean
+        default: true
+    secrets:
+      TEMPLATE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odoo-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPLOY_CONFIG: deploy.yml
+  REPOS_CONFIG: ${{ vars.REPOS_CONFIG || 'odoo/repos.yaml' }}
+  TEMPLATE_ROOT: ${{ github.workspace }}/.template/odoo
+  TEMPLATE_REPOSITORY: ${{ vars.TEMPLATE_REPOSITORY || 'GarridoRaul97/project-templates' }}
+
+jobs:
+  validate:
+    name: Validar manifiesto y referencias
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Validar manifiesto y repos.yaml
+        shell: bash
+        run: python3 "$TEMPLATE_ROOT/scripts/validate_manifest.py" --file "$DEPLOY_CONFIG" --repos "$REPOS_CONFIG" --json
+
+      - name: Sintaxis de los scripts
+        shell: bash
+        run: bash -n scripts/*.sh
+
+  locks:
+    name: Locks de referencias
+    if: inputs.check_locks
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Verificar locks
+        shell: bash
+        run: |
+          python3 "$TEMPLATE_ROOT/scripts/lock_repos.py" \
+            --repos "$REPOS_CONFIG" \
+            --base-url "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com" \
+            --check

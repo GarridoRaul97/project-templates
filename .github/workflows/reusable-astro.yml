@@ -1,0 +1,139 @@
+# CI reusable para proyectos Astro SSR + Node.
+#
+# Se invoca desde el proyecto con:
+#
+#   jobs:
+#     ci:
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-astro.yml@v0.1.0
+#       secrets:
+#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
+#
+# No despliega: valida el proyecto, pasa los tests y construye la imagen.
+
+name: reusable-astro
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Etiquetas JSON del runner.
+        type: string
+        default: '["ubuntu-latest"]'
+      template_ref:
+        description: Ref del repositorio de plantillas.
+        type: string
+        default: main
+      node_version:
+        type: string
+        default: '24'
+      build_image:
+        description: Construir la imagen Docker (sin publicar).
+        type: boolean
+        default: true
+    secrets:
+      TEMPLATE_TOKEN:
+        description: Token de lectura sobre el repositorio de plantillas.
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astro-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPLOY_CONFIG: deploy.yml
+  TEMPLATE_ROOT: ${{ github.workspace }}/.template/astro
+  TEMPLATE_REPOSITORY: ${{ vars.TEMPLATE_REPOSITORY || 'GarridoRaul97/project-templates' }}
+
+jobs:
+  validate:
+    name: Validar manifiesto y scripts
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Validar manifiesto
+        shell: bash
+        run: node "$TEMPLATE_ROOT/scripts/validate_manifest.mjs" --file "$DEPLOY_CONFIG" --json
+
+      - name: Comprobar invariantes
+        shell: bash
+        env:
+          RUNNER_TAG: ${{ vars.PROD_RUNNER_TAG || 'prod' }}
+        run: |
+          node "$TEMPLATE_ROOT/scripts/check_invariants.mjs" \
+            --file "$DEPLOY_CONFIG" --runner-tag "$RUNNER_TAG"
+
+      - name: Sintaxis de los scripts
+        shell: bash
+        run: bash -n "$TEMPLATE_ROOT"/scripts/*.sh 2>/dev/null || echo "sin scripts .sh"
+
+  tests:
+    name: Tests de la plantilla
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: node --test
+        shell: bash
+        run: node --test "$TEMPLATE_ROOT"/tests/*.test.mjs
+
+  build:
+    name: Build de la aplicación
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+
+      - name: Instalar dependencias
+        shell: bash
+        run: npm ci --no-audit --fund=false
+
+      - name: Compilar y verificar
+        shell: bash
+        run: |
+          npm run build
+          npm run build:verify
+
+  image:
+    name: Imagen Docker
+    if: inputs.build_image
+    needs: [build]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen (sin publicar)
+        shell: bash
+        run: docker build -t "astro-ci:${GITHUB_SHA}" .

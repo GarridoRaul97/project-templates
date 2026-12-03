@@ -1,0 +1,61 @@
+# Stack de producción de ejemplo (Odoo v0.8.0).
+#
+# Las variables las aporta el entorno: APP_IMAGE, APP_BIND, APP_HOST_PORT,
+# APP_CONTAINER_PORT, ODOO_WS_HOST_PORT, ODOO_WS_PORT, APP_STORAGE_DIR,
+# ODOO_CONF_FILE, DB_IMAGE, DB_NAME, DB_USER, DB_PASSWORD y DB_HEALTHCHECK.
+services:
+  odoo:
+    image: ${APP_IMAGE}
+    restart: unless-stopped
+    environment:
+      HOST: db
+      USER: ${DB_USER}
+      PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${ODOO_CONF_FILE}:/etc/odoo/odoo.conf:ro
+      - ${APP_STORAGE_DIR}:/var/lib/odoo
+    # La imagen base declara VOLUME /mnt/extra-addons; con tmpfs evitamos que
+    # Docker cree un volumen anónimo que tape los addons de la imagen.
+    tmpfs:
+      - /mnt/extra-addons
+    ports:
+      - "${APP_BIND}:${APP_HOST_PORT}:${APP_CONTAINER_PORT}"
+      - "${APP_BIND}:${ODOO_WS_HOST_PORT}:${ODOO_WS_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${APP_CONTAINER_PORT}/web/login', timeout=5)\""]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  db:
+    image: ${DB_IMAGE}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "${DB_HEALTHCHECK}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  pgdata:
