@@ -1,0 +1,10 @@
+# Commits fijados por release. Lo regenera el generador o el pipeline en
+# release/*: mismas referencias => misma imagen.
+#
+# Formato:
+#   <url>:
+#     ref: "<rama o tag>"
+#     commit: "<sha>"
+odoo_version: "17.0"
+locked_at: ""
+repos: {}

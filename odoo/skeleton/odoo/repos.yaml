@@ -1,0 +1,7 @@
+odoo_version: "17.0"
+
+repos: []
+
+# Directorios locales con desarrollos del cliente.
+local:
+  - custom_addons
