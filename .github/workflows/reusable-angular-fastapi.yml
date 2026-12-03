@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     ci:
-#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.0
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.2
 #
 # No despliega: valida el proyecto, pasa los tests y construye la imagen.
 
