@@ -1,6 +1,6 @@
 # CI del proyecto: delega en la plantilla reusable de Laravel.
 #
-# Requisito: secret TEMPLATE_TOKEN con lectura sobre el repositorio de plantillas.
+# Repositorio de plantillas público: no requiere secretos.
 # `uses` fija la versión; si la subes, actualiza también `template_ref`.
 
 name: ci
@@ -20,5 +20,3 @@ jobs:
     uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.1
     with:
       template_ref: v0.1.1
-    secrets:
-      TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}

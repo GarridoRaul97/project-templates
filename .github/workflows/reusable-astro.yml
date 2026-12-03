@@ -5,8 +5,6 @@
 #   jobs:
 #     ci:
 #       uses: GarridoRaul97/project-templates/.github/workflows/reusable-astro.yml@v0.1.0
-#       secrets:
-#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
 #
 # No despliega: valida el proyecto, pasa los tests y construye la imagen.
 
@@ -32,7 +30,7 @@ on:
         default: true
     secrets:
       TEMPLATE_TOKEN:
-        description: Token de lectura sobre el repositorio de plantillas.
+        description: Solo necesario si el repositorio de plantillas es privado.
         required: false
 
 permissions:

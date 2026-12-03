@@ -77,8 +77,7 @@ Siguientes pasos
        cd "$dest"
        gh repo create $name --private --source . --push
        git push -u origin develop
-  3. Crea el secret TEMPLATE_TOKEN si la plantilla es privada
-     (ver docs/CI.md).
+  3. Abre un PR de prueba: el workflow `validate` debe pasar.
   4. Revisa .github/workflows/ci.yml: el ref de 'uses' debe coincidir
      con el tag publicado.
 EOF
