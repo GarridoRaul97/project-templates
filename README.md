@@ -1,4 +1,4 @@
-﻿# project-templates
+# project-templates
 
 Plantillas de proyecto para uso personal. Cada plantilla trae un esqueleto
 ejecutable, tests de sus validadores y un pipeline de CI que comprueba el
