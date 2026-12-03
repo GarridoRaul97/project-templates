@@ -1,0 +1,125 @@
+# CI reusable para proyectos Angular + FastAPI + PostgreSQL.
+#
+# Se invoca desde el proyecto con:
+#
+#   jobs:
+#     ci:
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-angular-fastapi.yml@v0.1.0
+#       secrets:
+#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
+#
+# No despliega: valida el proyecto, pasa los tests y construye la imagen.
+
+name: reusable-angular-fastapi
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: '["ubuntu-latest"]'
+      template_ref:
+        type: string
+        default: main
+      node_version:
+        type: string
+        default: '24'
+      python_version:
+        type: string
+        default: '3.12'
+      build_image:
+        type: boolean
+        default: true
+    secrets:
+      TEMPLATE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: angular-fastapi-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPLOY_CONFIG: deploy.yml
+  TEMPLATE_ROOT: ${{ github.workspace }}/.template/angular-fastapi
+  TEMPLATE_REPOSITORY: ${{ vars.TEMPLATE_REPOSITORY || 'GarridoRaul97/project-templates' }}
+  BACKEND_DIR: ${{ vars.BACKEND_DIR || 'backend' }}
+  DOCKERFILE: ${{ vars.DOCKERFILE || 'backend/Dockerfile' }}
+  BUILD_CONTEXT: ${{ vars.BUILD_CONTEXT || '.' }}
+  PACKAGE_JSON: ${{ vars.PACKAGE_JSON || 'frontend/package.json' }}
+
+jobs:
+  validate:
+    name: Validar manifiesto y backend
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+
+      - name: Validar manifiesto
+        shell: bash
+        run: node "$TEMPLATE_ROOT/scripts/validate_manifest.mjs" --file "$DEPLOY_CONFIG" --json
+
+      - name: Comprobar invariantes
+        shell: bash
+        env:
+          RUNNER_TAG: ${{ vars.PROD_RUNNER_TAG || 'prod' }}
+        run: |
+          node "$TEMPLATE_ROOT/scripts/check_invariants.mjs" \
+            --file "$DEPLOY_CONFIG" --runner-tag "$RUNNER_TAG" \
+            --package-json "$PACKAGE_JSON"
+
+      - name: Compilar backend
+        shell: bash
+        run: python -m compileall -q "$BACKEND_DIR"
+
+  tests:
+    name: Tests de la plantilla
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: node --test
+        shell: bash
+        run: node --test "$TEMPLATE_ROOT"/tests/*.test.mjs
+
+  image:
+    name: Imagen Docker
+    if: inputs.build_image
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen (sin publicar)
+        shell: bash
+        run: docker build -f "$DOCKERFILE" -t "app-ci:${GITHUB_SHA}" "$BUILD_CONTEXT"
