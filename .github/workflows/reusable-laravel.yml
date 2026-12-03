@@ -1,0 +1,151 @@
+# CI reusable para proyectos Laravel + base de datos.
+#
+# Se invoca desde el proyecto con:
+#
+#   jobs:
+#     ci:
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.0
+#       secrets:
+#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
+#
+# No despliega: valida el manifiesto, pasa los tests y construye la imagen.
+
+name: reusable-laravel
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: '["ubuntu-latest"]'
+      template_ref:
+        type: string
+        default: main
+      php_version:
+        type: string
+        default: '8.3'
+      node_version:
+        type: string
+        default: '24'
+      run_tests:
+        description: Ejecutar `php artisan test`.
+        type: boolean
+        default: true
+      build_image:
+        type: boolean
+        default: true
+    secrets:
+      TEMPLATE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laravel-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPLOY_CONFIG: deploy.yml
+  TEMPLATE_ROOT: ${{ github.workspace }}/.template/laravel
+  TEMPLATE_REPOSITORY: ${{ vars.TEMPLATE_REPOSITORY || 'GarridoRaul97/project-templates' }}
+
+jobs:
+  validate:
+    name: Validar manifiesto
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TEMPLATE_REPOSITORY }}
+          ref: ${{ inputs.template_ref }}
+          path: .template
+          token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Validar manifiesto
+        shell: bash
+        run: python3 "$TEMPLATE_ROOT/scripts/validate_manifest.py" --file "$DEPLOY_CONFIG" --json
+
+  tests:
+    name: Tests PHP
+    if: inputs.run_tests
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    container:
+      image: php:${{ inputs.php_version }}-cli
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testing
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: testing
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar extensiones y Composer
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libonig-dev libxml2-dev
+          docker-php-ext-install pdo_pgsql pgsql zip bcmath gd
+          curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+      - name: Composer install y tests
+        shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan test
+
+  assets:
+    name: Build de assets
+    needs: [validate]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+
+      - name: Compilar
+        shell: bash
+        run: |
+          npm ci
+          npm run build
+
+  image:
+    name: Imagen Docker
+    if: inputs.build_image
+    needs: [assets]
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen (sin publicar)
+        shell: bash
+        run: docker build -t "laravel-ci:${GITHUB_SHA}" .
