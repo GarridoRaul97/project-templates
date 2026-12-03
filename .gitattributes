@@ -1,0 +1,16 @@
+# Normaliza a LF: los scripts .sh/.mjs/.py se ejecutan en runners Linux.
+# Un CRLF en un shebang rompe la ejecución con "bad interpreter".
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
