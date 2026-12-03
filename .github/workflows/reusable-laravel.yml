@@ -4,9 +4,7 @@
 #
 #   jobs:
 #     ci:
-#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.0
-#       secrets:
-#         TEMPLATE_TOKEN: ${{ secrets.TEMPLATE_TOKEN }}
+#       uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.2
 #
 # No despliega: valida el manifiesto, pasa los tests y construye la imagen.
 
@@ -36,6 +34,7 @@ on:
         default: true
     secrets:
       TEMPLATE_TOKEN:
+        description: Solo necesario si el repositorio de plantillas es privado.
         required: false
 
 permissions:
