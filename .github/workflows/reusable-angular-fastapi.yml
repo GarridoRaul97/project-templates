@@ -55,9 +55,9 @@ jobs:
     name: Validar manifiesto y backend
     runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ env.TEMPLATE_REPOSITORY }}
           ref: ${{ inputs.template_ref }}
@@ -65,11 +65,11 @@ jobs:
           token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ inputs.python_version }}
 
@@ -95,8 +95,8 @@ jobs:
     needs: [validate]
     runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: ${{ env.TEMPLATE_REPOSITORY }}
           ref: ${{ inputs.template_ref }}
@@ -104,7 +104,7 @@ jobs:
           token: ${{ secrets.TEMPLATE_TOKEN || github.token }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
 
@@ -118,7 +118,7 @@ jobs:
     needs: [validate]
     runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Construir imagen (sin publicar)
         shell: bash
