@@ -6,7 +6,7 @@ versión.
 
 ```text
 proyecto/.github/workflows/ci.yml
-   └── uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.0
+   └── uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.2
              ├── checkout del proyecto
              ├── checkout de la plantilla en .template/
              └── validar + tests + build
@@ -38,9 +38,9 @@ en el bloque `secrets` del `ci.yml`. El workflow ya lo acepta como opcional.
 El ref aparece dos veces y deben coincidir:
 
 ```yaml
-uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.0
+uses: GarridoRaul97/project-templates/.github/workflows/reusable-laravel.yml@v0.1.2
 with:
-  template_ref: v0.1.0
+  template_ref: v0.1.2
 ```
 
 `uses` exige un literal: GitHub no permite expresiones ahí.
