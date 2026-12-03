@@ -1,0 +1,42 @@
+# Contexto de build: solo lo necesario para compilar el SSR.
+# Las rutas se anclan a la raíz (`/...`) para no excluir por accidente
+# directorios homónimos dentro de `src/` (por ejemplo `src/scripts`).
+# Fuera del contexto no entran credenciales, datos Odoo, informes privados,
+# herramientas locales ni artefactos de desarrollo.
+
+/.git
+/.gitignore
+/.gitattributes
+/.github
+/.astro
+/.vscode
+/.idea
+/.npm-cache
+/.playwright-cli
+/.taste-skill
+/agents.md
+/AGENTS.md
+/CHANGELOG.md
+/README.md
+/node_modules
+/output
+/docs
+/tests
+/deploy
+/deploy.yml
+/compose.yaml
+/compose.preprod.yaml
+/compose.production.yaml
+/scripts
+/.node-version
+/skills-lock.json
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.yarnrc.yml
